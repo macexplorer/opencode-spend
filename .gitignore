@@ -1,0 +1,10 @@
+# Local iPhone companion app (kept out of the plugin repository)
+ios/
+
+# Superseded pre-dashboard copy of the plugin
+opencode-plugin/tui.ts
+
+# Local state and build output
+node_modules/
+*.log
+.DS_Store

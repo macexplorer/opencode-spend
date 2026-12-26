@@ -1,0 +1,17 @@
+{
+  "name": "opencode-spend",
+  "version": "1.2.0",
+  "private": true,
+  "type": "module",
+  "description": "OpenCode TUI plugin and local dashboard for API quota and spend history",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "start:ios": "HOST=0.0.0.0 node server.mjs",
+    "start:lan": "HOST=0.0.0.0 node server.mjs"
+  },
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "author": "macexplorer"
+}

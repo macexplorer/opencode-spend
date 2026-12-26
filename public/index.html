@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0b0d12" />
+    <title>OpenCode Spend</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="aurora" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M4 15.5 12 4l8 11.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M7.2 19.5h9.6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+          </svg>
+        </span>
+        <span>
+          <strong>OpenCode</strong>
+          <em>Spend</em>
+        </span>
+      </a>
+
+      <div class="topbar-right">
+        <span class="pill" id="keyStatus" data-state="idle">
+          <span class="dot"></span>
+          <span id="keyStatusText">No key</span>
+        </span>
+        <button class="btn btn-ghost" id="changeKeyBtn" type="button" hidden>Change key</button>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <!-- ---------------------------------------------------------- -->
+      <!-- setup                                                      -->
+      <!-- ---------------------------------------------------------- -->
+      <section class="setup" id="setup">
+        <div class="setup-copy">
+          <p class="eyebrow">API key dashboard</p>
+          <h1>See what your OpenCode key is spending.</h1>
+          <p class="lede">
+            Paste your OpenCode API key to read the live 5-hour, weekly and monthly quota straight from
+            <code>opencode.ai</code>. Detailed cost history is read from the OpenCode database on this machine.
+          </p>
+
+          <form class="key-form" id="keyForm" autocomplete="off">
+            <label class="sr-only" for="keyInput">OpenCode API key</label>
+            <div class="key-row">
+              <div class="key-field">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <circle cx="8" cy="12" r="4" stroke="currentColor" stroke-width="1.8" />
+                  <path d="M12 12h9m-3 0v3m-3-3v2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                </svg>
+                <input
+                  id="keyInput"
+                  name="key"
+                  type="password"
+                  placeholder="oc_..."
+                  spellcheck="false"
+                  autocapitalize="off"
+                  autocomplete="off"
+                  required
+                />
+                <button class="reveal" id="revealBtn" type="button" aria-label="Show key">Show</button>
+              </div>
+              <button class="btn btn-primary" type="submit" id="connectBtn">
+                <span>Connect</span>
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M5 12h14m-5-5 5 5-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+            </div>
+
+            <div class="key-options">
+              <label class="check">
+                <input type="checkbox" id="rememberKey" checked />
+                <span>Remember this key in this browser</span>
+              </label>
+              <span class="micro">Stored in localStorage. Sent only to <code>opencode.ai</code> by this local server.</span>
+            </div>
+            <p class="form-error" id="keyError" role="alert" hidden></p>
+          </form>
+
+          <div class="setup-foot">
+            <span><strong>1</strong> Paste key</span>
+            <span><strong>2</strong> Read quota</span>
+            <span><strong>3</strong> Track spend</span>
+          </div>
+        </div>
+
+        <aside class="setup-aside" aria-hidden="true">
+          <div class="float-card">
+            <div class="mini-ring" style="--p: 32">
+              <span>32%</span>
+            </div>
+            <div>
+              <p>Monthly quota</p>
+              <strong>$19.20 <em>used</em></strong>
+            </div>
+          </div>
+          <div class="float-card float-card-2">
+            <div class="spark">
+              <i style="--h: 22%"></i>
+              <i style="--h: 48%"></i>
+              <i style="--h: 36%"></i>
+              <i style="--h: 68%"></i>
+              <i style="--h: 52%"></i>
+              <i style="--h: 88%"></i>
+              <i style="--h: 74%"></i>
+              <i style="--h: 100%"></i>
+            </div>
+            <div>
+              <p>Daily spend</p>
+              <strong>7 days <em>local</em></strong>
+            </div>
+          </div>
+          <div class="float-note">
+            <span class="dot"></span>
+            Live quota · local history
+          </div>
+        </aside>
+      </section>
+
+      <!-- ---------------------------------------------------------- -->
+      <!-- dashboard                                                  -->
+      <!-- ---------------------------------------------------------- -->
+      <section id="dashboard" hidden>
+        <div class="section-head live-head">
+          <div>
+            <p class="eyebrow">Live quota</p>
+            <h2>Your OpenCode windows</h2>
+          </div>
+          <div class="live-actions">
+            <span class="updated" id="updatedAt">—</span>
+            <button class="btn btn-ghost" id="refreshBtn" type="button">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              Refresh
+            </button>
+          </div>
+        </div>
+
+        <div class="quota-grid" id="quotaGrid"></div>
+
+        <div class="plan-bar">
+          <div class="plan-copy">
+            <strong>Plan limits for the $ estimate</strong>
+            <span>OpenCode's API reports percentages, not dollars. These limits turn each percentage into an estimated spend.</span>
+          </div>
+          <div class="limit-fields">
+            <label>
+              <span>5-hour</span>
+              <div class="money-input"><i>$</i><input type="number" id="limitRolling" min="0" step="1" inputmode="decimal" /></div>
+            </label>
+            <label>
+              <span>Weekly</span>
+              <div class="money-input"><i>$</i><input type="number" id="limitWeekly" min="0" step="1" inputmode="decimal" /></div>
+            </label>
+            <label>
+              <span>Monthly</span>
+              <div class="money-input"><i>$</i><input type="number" id="limitMonthly" min="0" step="1" inputmode="decimal" /></div>
+            </label>
+            <button class="btn btn-small" id="resetLimitsBtn" type="button" title="Reset to Go defaults">Go defaults</button>
+          </div>
+        </div>
+
+        <!-- ------------------------------------------------------ -->
+        <!-- local history                                          -->
+        <!-- ------------------------------------------------------ -->
+        <div class="section-head history-head">
+          <div>
+            <p class="eyebrow">Local history</p>
+            <h2>Where the money went</h2>
+            <p class="section-sub" id="historySub">Read from the OpenCode database on this machine.</p>
+            <p class="cost-note" id="costNote" hidden></p>
+          </div>
+          <div class="history-actions">
+            <label class="select-wrap">
+              <span class="sr-only">Provider</span>
+              <select id="providerSelect">
+                <option value="opencode">OpenCode (Go + Zen)</option>
+                <option value="opencode-go">opencode-go only</option>
+                <option value="opencode-zen">opencode only</option>
+                <option value="all">All providers</option>
+              </select>
+            </label>
+            <label class="select-wrap">
+              <span class="sr-only">Date range</span>
+              <select id="rangeSelect">
+                <option value="7">Last 7 days</option>
+                <option value="30" selected>Last 30 days</option>
+                <option value="90">Last 90 days</option>
+                <option value="365">Last year</option>
+                <option value="3650">All time</option>
+              </select>
+            </label>
+            <a class="btn btn-ghost" id="exportBtn" href="/api/export.csv?days=30&provider=opencode" download>
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 4v10m0 0 4-4m-4 4-4-4M5 19h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              CSV
+            </a>
+          </div>
+        </div>
+
+        <div id="localEmpty" class="local-empty" hidden>
+          <strong>Local history isn't available.</strong>
+          <span id="localEmptyReason">The server could not read the OpenCode database.</span>
+        </div>
+
+        <div id="localBody">
+          <div class="kpi-grid">
+            <article class="kpi">
+              <span>Spend in range</span>
+              <strong id="kpiRangeCost">—</strong>
+              <small id="kpiRangeSub">—</small>
+            </article>
+            <article class="kpi">
+              <span>Today</span>
+              <strong id="kpiTodayCost">—</strong>
+              <small id="kpiTodaySub">—</small>
+            </article>
+            <article class="kpi">
+              <span>Requests</span>
+              <strong id="kpiRequests">—</strong>
+              <small id="kpiRequestsSub">assistant responses</small>
+            </article>
+            <article class="kpi">
+              <span>Tokens</span>
+              <strong id="kpiTokens">—</strong>
+              <small id="kpiTokensSub">—</small>
+            </article>
+          </div>
+
+          <div class="panel chart-panel">
+            <div class="panel-head">
+              <div>
+                <h3>Daily spend</h3>
+                <p>USD per day, local timezone</p>
+              </div>
+              <div class="legend"><span class="legend-dot"></span> cost</div>
+            </div>
+            <div class="chart" id="chart"></div>
+            <div class="chart-axis" id="chartAxis"></div>
+          </div>
+
+          <div class="split">
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h3>By model</h3>
+                  <p>Top spend in the selected range</p>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table" id="modelTable">
+                  <thead>
+                    <tr>
+                      <th>Model</th>
+                      <th class="num">Cost</th>
+                      <th class="share-col">Share</th>
+                      <th class="num">Req</th>
+                      <th class="num">Tokens</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h3>Top sessions</h3>
+                  <p>Most expensive conversations</p>
+                </div>
+                <button class="btn btn-small" id="browseAllBtn" type="button">Browse all</button>
+              </div>
+              <ul class="session-list" id="sessionList"></ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- ------------------------------------------------------ -->
+        <!-- conversations                                          -->
+        <!-- ------------------------------------------------------ -->
+        <div class="section-head conv-head">
+          <div>
+            <p class="eyebrow">Conversations</p>
+            <h2>Search &amp; analyze</h2>
+            <p class="section-sub" id="convSub">
+              Search titles and prompts across every conversation. Open one to see cost, models, tools and a timeline.
+            </p>
+          </div>
+          <div class="history-actions">
+            <label class="check conv-deep" title="Also search assistant replies, reasoning and tool calls. Slower on large databases.">
+              <input type="checkbox" id="deepSearch" />
+              <span>Deep search</span>
+            </label>
+            <label class="select-wrap">
+              <span class="sr-only">Conversation provider</span>
+              <select id="convProviderSelect">
+                <option value="opencode">OpenCode (Go + Zen)</option>
+                <option value="opencode-go">opencode-go only</option>
+                <option value="opencode-zen">opencode only</option>
+                <option value="all">All providers</option>
+              </select>
+            </label>
+            <label class="select-wrap">
+              <span class="sr-only">Sort conversations</span>
+              <select id="convSort">
+                <option value="relevance">Best match / recent</option>
+                <option value="recent">Recent</option>
+                <option value="cost">Cost</option>
+                <option value="tokens">Tokens</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="panel conv-panel">
+          <div class="conv-search">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.9" />
+              <path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
+            </svg>
+            <label class="sr-only" for="convSearch">Search conversations</label>
+            <input
+              id="convSearch"
+              type="search"
+              placeholder="Search conversations… e.g. VivoBook, hackintosh, docker"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button class="conv-clear" id="convClear" type="button" aria-label="Clear search" hidden>×</button>
+            <span class="conv-kbd">↵</span>
+          </div>
+          <div class="conv-status" id="convStatus">Loading conversations…</div>
+          <ul class="conv-list" id="convList"></ul>
+          <button class="btn btn-ghost conv-more" id="convMore" type="button" hidden>Load more</button>
+        </div>
+
+        <footer class="page-foot">
+          <span>Quota source: <code>opencode.ai/zen/go/v1/usage</code> (scoped to your key)</span>
+          <span>History source: <code id="dbPath">local OpenCode database</code> (all local sessions)</span>
+          <span id="pricingInfo">Pricing: —</span>
+        </footer>
+      </section>
+    </main>
+
+    <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+    <aside class="drawer" id="convDrawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" hidden>
+      <div class="drawer-head">
+        <div class="drawer-title-wrap">
+          <p class="eyebrow">Conversation analysis</p>
+          <h3 id="drawerTitle">Loading…</h3>
+          <p class="drawer-meta" id="drawerMeta"></p>
+        </div>
+        <button class="drawer-close" id="drawerClose" type="button" aria-label="Close analysis">×</button>
+      </div>
+      <div class="drawer-body" id="drawerBody"></div>
+    </aside>
+
+    <div class="toast" id="toast" role="status" hidden></div>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
